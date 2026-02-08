@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Tres en Raya vs IA (imposible)</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: radial-gradient(circle, #222, #000);
+        color: white;
+        text-align: center;
+    }
+
+    h1 {
+        margin-top: 20px;
+        color: #00ffcc;
+    }
+
+    h4 {
+        margin-top: 20px;
+        color: #267faa;
+    }
+
+    #board {
+        display: grid;
+        grid-template-columns: repeat(3, 110px);
+        grid-gap: 10px;
+        justify-content: center;
+        margin-top: 30px;
+    }
+
+    .cell {
+        width: 110px;
+        height: 110px;
+        font-size: 60px;
+        background: #111;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 0 15px #00ffcc55;
+        transition: 0.2s;
+    }
+
+    .cell:hover {
+        background: #00ffcc22;
+    }
+
+    #status {
+        margin-top: 20px;
+        font-size: 22px;
+    }
+
+    button {
+        margin-top: 20px;
+        padding: 10px 25px;
+        font-size: 18px;
+        background: #00ffcc;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: #00ccaa;
+    }
+</style>
+</head>
+<body>
+
+<h1>Tres en Raya vs IA</h1>
+<h4>(Es imposible ganar)</h4>
+<div id="board"></div>
+<div id="status">Tu turno (❌)</div>
+<button onclick="resetGame()">Reiniciar</button>
+
+<script>
+const HUMAN = "X";
+const AI = "O";
+let board = Array(9).fill("");
+let gameOver = false;
+
+const boardDiv = document.getElementById("board");
+const statusDiv = document.getElementById("status");
+
+function createBoard() {
+    boardDiv.innerHTML = "";
+    board.forEach((cell, i) => {
+        const div = document.createElement("div");
+        div.className = "cell";
+        div.textContent = cell;
+        div.onclick = () => humanMove(i);
+        boardDiv.appendChild(div);
+    });
+}
+
+function humanMove(i) {
+    if (board[i] || gameOver) return;
+    board[i] = HUMAN;
+    update();
+    if (!checkGame()) setTimeout(aiMove, 400);
+}
+
+function aiMove() {
+    let bestScore = -Infinity;
+    let move;
+    for (let i = 0; i < 9; i++) {
+        if (!board[i]) {
+            board[i] = AI;
+            let score = minimax(board, 0, false);
+            board[i] = "";
+            if (score > bestScore) {
+                bestScore = score;
+                move = i;
+            }
+        }
+    }
+    board[move] = AI;
+    update();
+    checkGame();
+}
+
+function minimax(newBoard, depth, isMax) {
+    let result = winner(newBoard);
+    if (result !== null) {
+        return result === AI ? 10 - depth : result === HUMAN ? depth - 10 : 0;
+    }
+
+    if (isMax) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (!newBoard[i]) {
+                newBoard[i] = AI;
+                best = Math.max(best, minimax(newBoard, depth + 1, false));
+                newBoard[i] = "";
+            }
+        }
+        return best;
+    } else {
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (!newBoard[i]) {
+                newBoard[i] = HUMAN;
+                best = Math.min(best, minimax(newBoard, depth + 1, true));
+                newBoard[i] = "";
+            }
+        }
+        return best;
+    }
+}
+
+function winner(b) {
+    const wins = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+    for (let w of wins) {
+        if (b[w[0]] && b[w[0]] === b[w[1]] && b[w[1]] === b[w[2]]) {
+            return b[w[0]];
+        }
+    }
+    if (b.every(c => c)) return "tie";
+    return null;
+}
+
+function checkGame() {
+    let w = winner(board);
+    if (w) {
+        gameOver = true;
+        statusDiv.textContent =
+            w === "tie" ? "😐 Empate" :
+            w === HUMAN ? "🎉 ¡Has ganado!" :
+            "💀 La IA gana";
+        return true;
+    }
+    statusDiv.textContent = "Tu turno (❌)";
+    return false;
+}
+
+function update() {
+    createBoard();
+}
+
+function resetGame() {
+    board = Array(9).fill("");
+    gameOver = false;
+    statusDiv.textContent = "Tu turno (❌)";
+    createBoard();
+}
+
+createBoard();
+</script>
+
+</body>
+</html>
